@@ -2,12 +2,19 @@ require('dotenv').config();
 const express=require('express'),cors=require('cors'),helmet=require('helmet'),rateLimit=require('express-rate-limit'),bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken'),knex=require('knex'),config=require('./knexfile');
 if(!process.env.JWT_SECRET) throw new Error('Set JWT_SECRET in .env');
 const db=knex(config[process.env.NODE_ENV==='production'?'production':'development']);
-const app=express(); app.use(helmet()); app.use(cors({
-  origin: ['http://localhost:5173'],
+const app=express(); app.use(helmet()); 
+const allowedOrigins = [
+  'http://localhost:5173',
+  process.env.CLIENT_URL
+].filter(Boolean);
+
+app.use(cors({
+  origin: allowedOrigins,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
-})); app.use(express.json({limit:'1mb'})); app.use(rateLimit({windowMs:900000,limit:300}));
+}));
+ app.use(express.json({limit:'1mb'})); app.use(rateLimit({windowMs:900000,limit:300}));
 const safe=u=>({id:u.id,name:u.name,email:u.email,is_vendor:u.is_vendor});
 const auth=async(req,res,next)=>{try{const h=req.headers.authorization||'';if(!h.startsWith('Bearer '))return res.status(401).json({message:'Authentication required'});const p=jwt.verify(h.slice(7),process.env.JWT_SECRET);req.user=await db('users').where({id:p.userId}).first();if(!req.user)return res.status(401).json({message:'User not found'});next()}catch(e){res.status(401).json({message:'Invalid or expired token'})}};
 const vendor=(req,res,next)=>req.user.is_vendor?next():res.status(403).json({message:'Vendor access required'});
