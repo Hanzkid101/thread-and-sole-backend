@@ -5,8 +5,9 @@ const db=knex(config[process.env.NODE_ENV==='production'?'production':'developme
 const app=express(); app.use(helmet()); 
 const allowedOrigins = [
   'http://localhost:5173',
-  process.env.CLIENT_URL
-].filter(Boolean);
+  'https://thread-and-sole-frontend.vercel.app',
+  'https://thread-and-sole-frontend-qsjrimxwl-haneezs-projects.vercel.app'
+];
 
 app.use(cors({
   origin: allowedOrigins,
